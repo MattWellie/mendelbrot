@@ -19,6 +19,7 @@ This is modelled on a classic 6-column Pedigree file format, with the following 
 import re
 from dataclasses import dataclass
 
+from cloudpathlib.anypath import to_anypath
 from loguru import logger
 
 
@@ -217,7 +218,7 @@ class PedigreeParser:
         if participants is None:
             participants = self.participants
 
-        with open(output_path, 'w') as filehandle:
+        with to_anypath(output_path).open('w') as filehandle:
             for sample_id, participant in participants.items():
                 if only_participants and sample_id not in only_participants:
                     continue  # skip participants not in the only_participants list
@@ -239,7 +240,7 @@ class PedigreeParser:
 
         logger.info(f'Processing PED file: {self.pedigree_path}')
 
-        with open(self.pedigree_path, encoding='utf-8') as filehandle:
+        with to_anypath(self.pedigree_path).open(encoding='utf-8') as filehandle:
             for line in filehandle:
                 if line.startswith('#') or not line.strip():
                     continue  # Skip comments and empty lines
