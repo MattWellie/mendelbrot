@@ -43,6 +43,7 @@ STOP_GAIN_RE_1 = re.compile(r'^(?P<codon1>\d+)(?P<ref>\w+)>(?P<codon2>\d+)(?P<al
 STOP_GAIN_RE_2 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[\w.]+?)(?P<term1>\d+)>(?P<codon2>\d+)(?P<ref2>[\w.]+?)(?P<term2>\d+)$')
 STOP_GAIN_RE_3 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[\w.]+?)(?P<term1>\d+)>(?P<codon2>\d+)(?P<ref2>[\w.*]+?)$')
 INT_END_RE = re.compile(r'..(?P<term>\d+)$')
+INFRAME_INS_RE = re.compile(r'^(?P<codon1>\d+)(?P<ref>\w)>(?P<codon2>\d+)(?P<alt>[\w]+)$')
 TYPES_RE = re.compile('frameshift|missense|stop_gained|synonymous')
 
 
@@ -54,6 +55,25 @@ def process_missense(alteration: str) -> str:
         return alteration
 
     return f'p.{IUPAC_LOOKUP[missense_groups["ref"]]}{missense_groups["codon1"]}{IUPAC_LOOKUP[missense_groups["alt"]]}'
+
+
+def process_inframe_insertion(alteration: str) -> str:
+    """
+    We expect an inframe_insertion, so look for an inframe_insertion. e.g. "1677D>1677DQGD".
+    https://hgvs-nomenclature.org/stable/recommendations/protein/insertion
+
+    bcftools' output doesn't contain enough context to generate fully HGVS compliant notation here -
+    - the notation should say "p.nA_n+1AinsAAA", including the WT next AA, then the inserted sequence
+    - bcftools' annotation stops at the current AA, then includes the inserted sequence
+
+    This returns a formatted results, but is not formally HGVS compliant
+    """
+
+    if ii_groups := INFRAME_INS_RE.search(alteration):
+        return f'p.{IUPAC_LOOKUP[ii_groups["ref"]]}{ii_groups["codon1"]}ins{"".join([IUPAC_LOOKUP[aa] for aa in ii_groups["alt"][1:]])}'
+    logger.warning(f'No inframe insertion found in {alteration}')
+    return alteration
+
 
 
 def process_frameshift(alteration: str) -> str:
@@ -114,11 +134,8 @@ def process_stop_gained(alteration: str) -> str:
     return alteration
 
 
-
-
 def classify_change(alteration: str, consequence: str | None = None) -> str:
     """Detect some known variant types."""
-    # trust correctly assigned consequences
     if alteration.startswith('p.'):
         logger.debug(f'Detected {alteration} as a p., no processing')
         return alteration
@@ -131,6 +148,8 @@ def classify_change(alteration: str, consequence: str | None = None) -> str:
                 return process_frameshift(alteration)
             case 'stop_gained':
                 return process_stop_gained(alteration)
+            case 'inframe_insertion':
+                return process_inframe_insertion(alteration)
             case 'synonymous':
                 return 'p.='
 
