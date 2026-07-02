@@ -40,7 +40,9 @@ FRAMESHIFT_RE_1 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[A-Z.*]+)>(?P<codon2>\d+)
 FRAMESHIFT_RE_2 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[\w.*]+)>(?P<codon2>\d+)(?P<alt>[\w.*]+)$')
 MISSENSE_RE = re.compile(r'^(?P<codon1>\d+)(?P<ref>\w)>(?P<codon2>\d+)(?P<alt>\w)$')
 STOP_GAIN_RE_1 = re.compile(r'^(?P<codon1>\d+)(?P<ref>\w+)>(?P<codon2>\d+)(?P<alt>[\w*]+)$')
-STOP_GAIN_RE_2 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[\w.]+?)(?P<term1>\d+)>(?P<codon2>\d+)(?P<ref2>[\w.]+?)(?P<term2>\d+)$')
+STOP_GAIN_RE_2 = re.compile(
+    r'^(?P<codon1>\d+)(?P<ref>[\w.]+?)(?P<term1>\d+)>(?P<codon2>\d+)(?P<ref2>[\w.]+?)(?P<term2>\d+)$',
+)
 STOP_GAIN_RE_3 = re.compile(r'^(?P<codon1>\d+)(?P<ref>[\w.]+?)(?P<term1>\d+)>(?P<codon2>\d+)(?P<ref2>[\w.*]+?)$')
 INT_END_RE = re.compile(r'..(?P<term>\d+)$')
 TYPES_RE = re.compile('frameshift|missense|stop_gained|synonymous')
@@ -81,7 +83,7 @@ def process_frameshift(alteration: str) -> str:
     try:
         first_ref = IUPAC_LOOKUP[ref[1 if codon_bump else 0]]
         first_alt = IUPAC_LOOKUP[alt[1 if codon_bump else 0]]
-    except IndexError:
+    except (IndexError, KeyError):
         logger.error(f'Failed IUPAC lookup, ref={ref}, alt={alt}. Alteration={alteration}, type=Frameshift')
         return alteration
 
@@ -108,12 +110,12 @@ def process_stop_gained(alteration: str) -> str:
         return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}Ter{sg_groups["term2"]}'
 
     if sg_groups := STOP_GAIN_RE_3.search(alteration):
-        return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}{IUPAC_LOOKUP[sg_groups["ref"][0]]}{IUPAC_LOOKUP[sg_groups["ref2"][0]]}fs*{len(sg_groups["ref2"])}'
+        ref0 = IUPAC_LOOKUP[sg_groups['ref'][0]]
+        ref2 = IUPAC_LOOKUP[sg_groups['ref2'][0]]
+        return f'p.{ref0}{sg_groups["codon1"]}{ref0}{ref2}fs*{len(sg_groups["ref2"])}'
 
     logger.warning(f'No stop gained found in {alteration}')
     return alteration
-
-
 
 
 def classify_change(alteration: str, consequence: str | None = None) -> str:
