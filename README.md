@@ -7,15 +7,15 @@ This library contains utility modules, used in both [Talos](https://github.com/p
 This is a simple pedigree parser, which provides a simple, minimal-dependency interface for parsing a Pedigree file.
 
 This was developed as part of the broader [Talos](https://github.com/populationgenomics/talos) project, and as such can
-support standard 6-column pedigree files, as well as 7-column pedigree files which pack HPO terms into the final column. 
+support standard 6-column pedigree files, as well as 7-column pedigree files which pack HPO terms into the final column.
 See the [Usage documentation](docs/Pedigree.md) for more details
 
 ## bcftools_intepreter
 
 A wrapper to generate HGVS-compliant p. notation from BCFtools CSQ's `amino_acid_change` field.
 
-This wrapper contains individual method and RegEx patterns to decipher long-form AA change Strings. These can be 
-accessed directly (e.g. through `mendelbrot.bcftools_interpreter.process_stop_gained()`) or they can be accessed via 
+This wrapper contains individual method and RegEx patterns to decipher long-form AA change Strings. These can be
+accessed directly (e.g. through `mendelbrot.bcftools_interpreter.process_stop_gained()`) or they can be accessed via
 a distributor method:
 
 ```python

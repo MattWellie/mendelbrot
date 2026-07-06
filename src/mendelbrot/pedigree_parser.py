@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from cloudpathlib.anypath import to_anypath
 from loguru import logger
 
-
 HPO_RE = re.compile(r'HP:\d{7}')
 
 NULL_INT = 0
@@ -32,10 +31,12 @@ VALID_SEX = {'1', '2', '0'}
 MALE_SEX = {'male', '1'}
 FEMALE_SEX = {'female', '2'}
 UNKNOWN_SEX = {'0', 'unknown', 'other'}
-NULL_VALUES = {'0', 0, 'other', '-', '', 'unaffected', '-9'}
+NULL_VALUES = {'0', 0, 'other', '-', '', '-9'}
+UNAFFECTED = {'unaffected'}
 VALID_AFFECTED = {'0', '1', '2'}
 GRUDGINGLY_VALID_AFFECTED = {'affected', 'true'}
 
+MIN_NUM_COLUMNS = 6
 EXPECTED_NUM_COLUMNS = 7
 AFFECTED_NUM = FEMALE_SEX_INT = 2
 UNAFFECTED_NUM = MALE_SEX_INT = 1
@@ -53,27 +54,27 @@ class Participant:
     affected: int
     hpo_terms: set[str]
 
-    def __str__(self):
+    def __str__(self) -> str:
         """String representation of the participant, used when writing a Pedigree."""
         return f'{self.family_id}\t{self.sample_id}\t{self.father_id}\t{self.mother_id}\t{self.sex}\t{self.affected}'
 
     @property
-    def is_affected(self):
+    def is_affected(self) -> bool:
         """Boolean property to check if the participant is affected."""
         return self.affected == AFFECTED_NUM
 
     @property
-    def is_not_affected(self):
+    def is_not_affected(self) -> bool:
         """Boolean property to check if the participant is not affected."""
         return self.affected != AFFECTED_NUM
 
     @property
-    def is_male(self):
+    def is_male(self) -> bool:
         """Boolean property to check if the participant is male."""
         return self.sex == MALE_SEX_INT
 
     @property
-    def is_female(self):
+    def is_female(self) -> bool:
         """Boolean property to check if the participant is female."""
         return self.sex == FEMALE_SEX_INT
 
@@ -247,6 +248,10 @@ class PedigreeParser:
 
                 parts = line.rstrip().split('\t')
 
+                if len(parts) < MIN_NUM_COLUMNS:
+                    logger.error(f'Skipping malformed PED line, too few columns: {line.strip()}')
+                    continue
+
                 if len(parts) > EXPECTED_NUM_COLUMNS:
                     logger.error(f'Skipping malformed line: {line.strip()}')
                     continue
@@ -330,6 +335,8 @@ class PedigreeParser:
             return MALE_SEX_INT
         if lower_sex in FEMALE_SEX:
             return FEMALE_SEX_INT
+        if lower_sex in NULL_VALUES:
+            return NULL_INT
         if lower_sex in UNKNOWN_SEX:
             return NULL_INT
 
@@ -350,8 +357,11 @@ class PedigreeParser:
             return int(aff_str)
 
         lower_aff = aff_str.lower()
-        # happy to parse these
+
         if lower_aff in NULL_VALUES:
+            return NULL_INT
+
+        if lower_aff in UNAFFECTED:
             return UNAFFECTED_NUM
 
         if lower_aff in GRUDGINGLY_VALID_AFFECTED:

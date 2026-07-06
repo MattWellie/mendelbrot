@@ -11,7 +11,7 @@ Broadly this file is based on the [PLINK `.fam` file format](https://www.cog-gen
 * The file should not contain any header lines.
 * Each row represents a single participant in the pedigree, and contains their relationship to other participants in the immediate family, sex, and affection status (the disease relevant to the analysis of this family is present/absent)
 * All participants should have a separate row in the file, e.g. a mother-father-child trio would have three rows, one for each individual. We tolerate parent IDs only defined on their child's row, but they will be removed, as Talos requires a specific affection status for each participant to make use of them.
-* Generally a value of zero (`0`) is used to indicate where data is missing, i.e. parental IDs for samples without parents, or parents with unknown affection status. "-" or an empty string are also accepted, but the parser will issue a warning.
+* Generally a value of zero (`0`) is used to indicate where data is missing, i.e. parental IDs for samples without parents, or parents with unknown affection status. "-" or an empty string are also accepted.
 * The parser has a fixed range of possible values for each column, and will fail if invalid values are used, with a descriptive error message.
 
 | Column      | Description                                                                                                                                                                                                                                                                                                               |
