@@ -36,6 +36,20 @@ def test_frameshift_parsing_hit2():
     assert bcftools_interpreter.process_frameshift('375VIGYECDCAAGFELIDRKTC..821>375V*') == 'p.Ile376Terfs*1'
 
 
+def test_inframe_insertion_parsing_miss(caplog):
+    # no match, no reinterpretation
+    assert bcftools_interpreter.process_inframe_insertion('XYZ') == 'XYZ'
+    assert 'No inframe insertion found in XYZ' in caplog.text
+
+
+def test_inframe_insertion_parsing_hit():
+    assert bcftools_interpreter.process_inframe_insertion('1677D>1677DQGD') == 'p.Asp1677insGlnGlyAsp'
+
+
+def test_inframe_insertion_parsing_single_residue():
+    assert bcftools_interpreter.process_inframe_insertion('45L>45LA') == 'p.Leu45insAla'
+
+
 def test_classify():
     assert bcftools_interpreter.classify_change('1917T>1917K', 'missense') == 'p.Thr1917Lys'
     assert bcftools_interpreter.classify_change('812L>812*', 'stop_gained') == 'p.Leu812Ter'
@@ -47,3 +61,5 @@ def test_classify():
         )
         == 'p.Ile376Terfs*1'
     )
+
+    assert bcftools_interpreter.classify_change('1677D>1677DQGD', 'inframe_insertion') == 'p.Asp1677insGlnGlyAsp'
