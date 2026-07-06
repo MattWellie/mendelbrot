@@ -103,16 +103,20 @@ def process_frameshift(alteration: str) -> str:
 def process_stop_gained(alteration: str) -> str:
     """Example: 128W>128*"""
 
-    if sg_groups := STOP_GAIN_RE_1.search(alteration):
-        return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}Ter'
+    try:
+        if sg_groups := STOP_GAIN_RE_1.search(alteration):
+            return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}Ter'
 
-    if sg_groups := STOP_GAIN_RE_2.search(alteration):
-        return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}Ter{sg_groups["term2"]}'
+        if sg_groups := STOP_GAIN_RE_2.search(alteration):
+            return f'p.{IUPAC_LOOKUP[sg_groups["ref"][0]]}{sg_groups["codon1"]}Ter{sg_groups["term2"]}'
 
-    if sg_groups := STOP_GAIN_RE_3.search(alteration):
-        ref0 = IUPAC_LOOKUP[sg_groups['ref'][0]]
-        ref2 = IUPAC_LOOKUP[sg_groups['ref2'][0]]
-        return f'p.{ref0}{sg_groups["codon1"]}{ref0}{ref2}fs*{len(sg_groups["ref2"])}'
+        if sg_groups := STOP_GAIN_RE_3.search(alteration):
+            ref0 = IUPAC_LOOKUP[sg_groups['ref'][0]]
+            ref2 = IUPAC_LOOKUP[sg_groups['ref2'][0]]
+            return f'p.{ref0}{sg_groups["codon1"]}{ref0}{ref2}fs*{len(sg_groups["ref2"])}'
+    except KeyError:
+        logger.error(f'Failed IUPAC lookup in alteration={alteration}, type=Stop_gained')
+        return alteration
 
     logger.warning(f'No stop gained found in {alteration}')
     return alteration

@@ -249,7 +249,7 @@ class PedigreeParser:
                 parts = line.rstrip().split('\t')
 
                 if len(parts) < MIN_NUM_COLUMNS:
-                    logger.error(f'Skipping malformed PED file, too few columns: {line.strip()}')
+                    logger.error(f'Skipping malformed PED line, too few columns: {line.strip()}')
                     continue
 
                 if len(parts) > EXPECTED_NUM_COLUMNS:
